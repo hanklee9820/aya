@@ -61,6 +61,8 @@ export default observer(function Database() {
   const previewGridRef = useRef<DataGrid>(null)
   const selectedDatabasePathRef = useRef('')
   const topPackageNameRef = useRef('')
+  const autoLoadedDeviceIdRef = useRef('')
+  const handledRefreshTokenRef = useRef(0)
   const { device } = store
 
   useEffect(() => {
@@ -84,21 +86,30 @@ export default observer(function Database() {
       return
     }
 
+    if (!device) {
+      autoLoadedDeviceIdRef.current = ''
+      topPackageNameRef.current = ''
+      setTopPackage(emptyTopPackage)
+      setFiles([])
+      setIsLoading(false)
+      resetDetails()
+      return
+    }
+
+    const shouldAutoRefresh = autoLoadedDeviceIdRef.current !== device.id
+    const shouldManualRefresh =
+      refreshToken !== handledRefreshTokenRef.current
+
+    if (!shouldAutoRefresh && !shouldManualRefresh) {
+      return
+    }
+
+    autoLoadedDeviceIdRef.current = device.id
+    handledRefreshTokenRef.current = refreshToken
+
     let destroyed = false
-    let timer: ReturnType<typeof setTimeout> | null = null
 
     const refresh = async () => {
-      if (!device) {
-        if (!destroyed) {
-          topPackageNameRef.current = ''
-          setTopPackage(emptyTopPackage)
-          setFiles([])
-          setIsLoading(false)
-          resetDetails()
-        }
-        return
-      }
-
       if (!destroyed) {
         setIsLoading(true)
       }
@@ -164,18 +175,14 @@ export default observer(function Database() {
       } finally {
         if (!destroyed) {
           setIsLoading(false)
-          timer = setTimeout(refresh, 2000)
         }
       }
     }
 
-    refresh()
+    void refresh()
 
     return () => {
       destroyed = true
-      if (timer) {
-        clearTimeout(timer)
-      }
     }
   }, [device, refreshToken, store.panel])
 
