@@ -41,7 +41,7 @@ const waitFileSemaphore = function (): Promise<void> {
   })
 }
 
-const pullFile: IpcPullFile = async function (deviceId, src, dest) {
+export const pullFile: IpcPullFile = async function (deviceId, src, dest) {
   const stat = await statFile(deviceId, src)
 
   if (stat.directory) {
@@ -138,7 +138,7 @@ const openFile: IpcOpenFile = async function (deviceId, p) {
   electronShell.openPath(dest)
 }
 
-const deleteFile: IpcDeleteFile = async function (deviceId, path) {
+export const deleteFile: IpcDeleteFile = async function (deviceId, path) {
   await fileShell(deviceId, 'rm', path)
 }
 
@@ -150,7 +150,7 @@ const createDir: IpcCreateDir = async function (deviceId, path) {
   await fileShell(deviceId, 'mkdir -p', path)
 }
 
-const pushFile: IpcPushFile = async function (
+export const pushFile: IpcPushFile = async function (
   deviceId: string,
   src: string,
   dest: string
@@ -220,7 +220,7 @@ const moveFile: IpcMoveFile = async function (deviceId, src, dest) {
   await fileShell(deviceId, 'mv', src, dest)
 }
 
-const readDir: IpcReadDir = async function (deviceId, path) {
+export const readDir: IpcReadDir = async function (deviceId, path) {
   if (startWith(path, '/data/') && !startWith(path, '/data/local/tmp/')) {
     if (!(await isRooted(deviceId))) {
       return readDataDir(deviceId, path)
@@ -401,7 +401,7 @@ async function fileShell(
   return shell(deviceId, `${cmd} "${path}"`)
 }
 
-const statFile: IpcStatFile = async function (deviceId, path) {
+export const statFile: IpcStatFile = async function (deviceId, path) {
   if (startWith(path, '/data/data/')) {
     if (!(await isRooted(deviceId))) {
       const ls = await fileShell(deviceId, 'ls -ld', path)

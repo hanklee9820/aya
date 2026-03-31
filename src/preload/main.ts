@@ -8,6 +8,10 @@ import {
   IpcDeleteFile,
   IpcDisablePackage,
   IpcDisconnectDevice,
+  IpcGetDatabaseStatus,
+  IpcGetDatabaseTablePreview,
+  IpcGetDatabaseTables,
+  IpcExecuteDatabaseSql,
   IpcDumpWindowHierarchy,
   IpcEnablePackage,
   IpcForward,
@@ -38,6 +42,7 @@ import {
   IpcReverse,
   IpcReverseTcp,
   IpcScreencap,
+  IpcShowDatabaseQueryWindow,
   IpcSetScreencastAlwaysOnTop,
   IpcStartAvd,
   IpcStartPackage,
@@ -85,6 +90,15 @@ export default Object.assign(mainObj, {
   pauseLogcat: invoke<IpcPauseLogcat>('pauseLogcat'),
   resumeLogcat: invoke<IpcResumeLogcat>('resumeLogcat'),
   getProcesses: invoke<IpcGetProcesses>('getProcesses'),
+  getDatabaseStatus: invoke<IpcGetDatabaseStatus>('getDatabaseStatus'),
+  getDatabaseTables: invoke<IpcGetDatabaseTables>('getDatabaseTables'),
+  getDatabaseTablePreview: invoke<IpcGetDatabaseTablePreview>(
+    'getDatabaseTablePreview'
+  ),
+  showDatabaseQueryWindow: invoke<IpcShowDatabaseQueryWindow>(
+    'showDatabaseQueryWindow'
+  ),
+  executeDatabaseSql: invoke<IpcExecuteDatabaseSql>('executeDatabaseSql'),
   getWebviews: invoke<IpcGetWebviews>('getWebviews'),
   getTopPackage: invoke<IpcGetTopPackage>('getTopPackage'),
   stopPackage: invoke<IpcStopPackage>('stopPackage'),

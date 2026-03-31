@@ -1,0 +1,106 @@
+.body {
+  display: flex;
+  min-height: 0;
+  padding: 0;
+}
+
+.split {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border-top: 1px solid var(--luna-color-border, #d9d9d9);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--luna-color-text-secondary, rgba(0, 0, 0, 0.45));
+  background: var(--luna-color-fill-secondary, rgba(0, 0, 0, 0.04));
+  border-bottom: 1px solid var(--luna-color-border, #d9d9d9);
+}
+
+.sectionBody {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.previewScroll {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.previewWrap {
+  height: 100%;
+  min-height: 0;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 16px;
+  font-size: 12px;
+  color: var(--luna-color-text-tertiary, rgba(0, 0, 0, 0.45));
+  text-align: center;
+}
+
+.databases,
+.tables,
+.preview {
+  height: 100%;
+  border: none !important;
+}
+
+.databases {
+  :global(.database-name) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  :global(.database-name svg) {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.75;
+  }
+}
+
+.preview {
+  min-width: 100%;
+
+  :global(.database-cell) {
+    display: inline-block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+
+  :global(.database-null) {
+    color: var(--luna-color-text-tertiary, rgba(0, 0, 0, 0.45));
+    font-style: italic;
+  }
+}

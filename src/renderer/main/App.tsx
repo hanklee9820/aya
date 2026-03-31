@@ -6,6 +6,7 @@ import Screenshot from './components/screenshot/Screenshot'
 import Process from './components/process/Process'
 import Performance from './components/performance/Performance'
 import Webview from './components/webview/Webview'
+import Database from './components/database/Database'
 import Application from './components/application/Application'
 import File from './components/file/File'
 import Layout from './components/layout/Layout'
@@ -50,6 +51,9 @@ export default observer(function App() {
             </Panel>
             <Panel panel="webview">
               <Webview />
+            </Panel>
+            <Panel panel="database">
+              <Database />
             </Panel>
             <Panel panel="file">
               <File />

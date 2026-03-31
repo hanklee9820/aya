@@ -58,6 +58,68 @@ export interface IWebview {
   faviconUrl?: string
 }
 
+export interface IDatabaseFile {
+  name: string
+  path: string
+  mode: string
+  mtime: number
+  size: number
+  type: 'DB' | 'SQLITE' | 'SQLITE3'
+}
+
+export interface IDatabaseStatus {
+  status: 'exists' | 'notFound' | 'inaccessible'
+  files: IDatabaseFile[]
+}
+
+export type IDatabaseLoadError =
+  | 'inaccessible'
+  | 'invalid'
+  | 'sqliteUnavailable'
+  | 'unknown'
+
+export interface IDatabaseTableItem {
+  name: string
+}
+
+export interface IDatabaseTablesResult {
+  tables: IDatabaseTableItem[]
+  error: IDatabaseLoadError | null
+}
+
+export interface IDatabaseTablePreview {
+  columns: string[]
+  rows: Array<Record<string, string>>
+}
+
+export interface IDatabaseTablePreviewResult extends IDatabaseTablePreview {
+  error: IDatabaseLoadError | null
+}
+
+export interface IDatabaseQueryContext {
+  deviceId: string
+  pkg: string
+  databasePath: string
+  appName: string
+  databaseName: string
+}
+
+export interface IDatabaseSqlStatementResult {
+  kind: 'rows' | 'message' | 'error'
+  sql: string
+  columns: string[]
+  rows: Array<Record<string, string>>
+  message: string
+  error: string
+}
+
+export interface IDatabaseSqlExecutionResult {
+  requiresConfirmation: boolean
+  containsWrite: boolean
+  error: IDatabaseLoadError | null
+  results: IDatabaseSqlStatementResult[]
+}
+
 export interface IProcess {
   name: string
   pid: string
@@ -167,6 +229,29 @@ export type IpcGetWebviews = (
   pid: number
 ) => Promise<IWebview[]>
 export type IpcGetProcesses = (deviceId: string) => Promise<IProcess[]>
+export type IpcGetDatabaseStatus = (
+  deviceId: string,
+  pkg: string
+) => Promise<IDatabaseStatus>
+export type IpcGetDatabaseTables = (
+  deviceId: string,
+  pkg: string,
+  databasePath: string
+) => Promise<IDatabaseTablesResult>
+export type IpcGetDatabaseTablePreview = (
+  deviceId: string,
+  pkg: string,
+  databasePath: string,
+  tableName: string
+) => Promise<IDatabaseTablePreviewResult>
+export type IpcShowDatabaseQueryWindow = (
+  context: IDatabaseQueryContext
+) => Promise<void>
+export type IpcExecuteDatabaseSql = (
+  context: IDatabaseQueryContext,
+  sql: string,
+  confirmed?: boolean
+) => Promise<IDatabaseSqlExecutionResult>
 export type IpcGetFileUrl = (
   deviceId: string,
   path: string,

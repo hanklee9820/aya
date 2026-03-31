@@ -35,6 +35,39 @@ import './icon.css'
 
 const logger = log('renderer')
 logger.info('start')
+const page = getUrlParam('page')
+const isPreviewMode = getUrlParam('preview') === '1'
+
+if (page === 'database-query' && isPreviewMode) {
+  const globalObj = globalThis as typeof globalThis & {
+    main?: { getLanguage?: () => Promise<string> }
+    preload?: { setTitle?: (title: string) => void }
+  }
+
+  if (!globalObj.main) {
+    globalObj.main = {
+      getLanguage: async () => 'zh-CN',
+    }
+  }
+
+  if (!globalObj.main.getLanguage) {
+    globalObj.main.getLanguage = async () => 'zh-CN'
+  }
+
+  if (!globalObj.preload) {
+    globalObj.preload = {
+      setTitle: (title: string) => {
+        document.title = title
+      },
+    }
+  }
+
+  if (!globalObj.preload.setTitle) {
+    globalObj.preload.setTitle = (title: string) => {
+      document.title = title
+    }
+  }
+}
 
 function renderApp() {
   logger.info('render app')
@@ -44,7 +77,7 @@ function renderApp() {
   let App = lazy(() => import('./main/App.js') as Promise<any>)
   let title = 'AYA'
 
-  switch (getUrlParam('page')) {
+  switch (page) {
     case 'terminal':
       App = lazy(() => import('share/renderer/terminal/App.js') as Promise<any>)
       title = t('terminal')
@@ -71,6 +104,10 @@ function renderApp() {
       break
     case 'video':
       App = lazy(() => import('share/renderer/video/App.js') as Promise<any>)
+      break
+    case 'database-query':
+      App = lazy(() => import('./database-query/App.js') as Promise<any>)
+      title = t('databaseQuery')
       break
   }
 
