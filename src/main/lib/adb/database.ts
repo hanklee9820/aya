@@ -25,6 +25,10 @@ import {
   escapeSqliteIdentifier,
   getUserTableNames,
 } from './databasePreviewShared'
+import {
+  parseSqliteTableOutput,
+  parseSqliteTableWithHeaderOutput,
+} from './sqliteTableOutputShared'
 import { listDatabaseFiles } from './databaseShared'
 import { deleteFile, pullFile, pushFile, readDir, statFile } from './file'
 
@@ -126,8 +130,9 @@ const getDatabaseTablePreview: IpcGetDatabaseTablePreview = async function (
         return { columns: [], rows: [] }
       }
 
-      const dataRows = await runSqliteJsonQuery(
+      const dataRows = await runSqliteTableQuery(
         db,
+        columnRows.map((row) => row?.name || '').filter((name) => name),
         `SELECT * FROM ${escapedTableName} LIMIT ${SQLITE_PREVIEW_LIMIT}`,
         true
       )
@@ -188,8 +193,10 @@ const executeDatabaseSql: IpcExecuteDatabaseSql = async function (
         for (const statement of statements) {
           try {
             if (isRowsStatement(statement) && !isWriteStatement(statement)) {
-              const rows = await runSqliteJsonQuery(localDatabasePath, statement)
-              const preview = createRowsPreview(rows)
+              const preview = await runSqliteTableWithHeaderQuery(
+                localDatabasePath,
+                statement
+              )
               results.push({
                 kind: 'rows',
                 sql: statement,
@@ -338,12 +345,46 @@ async function runSqliteJsonQuery(
   query: string,
   readonly = false
 ) {
-  const output = await runSqliteCommand(databasePath, query, true, readonly)
+  const output = await runSqliteCommand(databasePath, query, 'json', readonly)
   if (!output.trim()) {
     return []
   }
 
   return JSON.parse(output)
+}
+
+async function runSqliteTableQuery(
+  databasePath: string,
+  columns: string[],
+  query: string,
+  readonly = false
+) {
+  const output = await runSqliteCommand(databasePath, query, 'quote', readonly)
+
+  if (!output.trim()) {
+    return []
+  }
+
+  return parseSqliteTableOutput(columns, output)
+}
+
+async function runSqliteTableWithHeaderQuery(
+  databasePath: string,
+  query: string,
+  readonly = false
+) {
+  const output = await runSqliteCommand(
+    databasePath,
+    query,
+    'quote-header',
+    readonly
+  )
+
+  if (!output.trim()) {
+    return { columns: [], rows: [] }
+  }
+
+  return parseSqliteTableWithHeaderOutput(output)
 }
 
 async function runSqliteChangesQuery(databasePath: string, statement: string) {
@@ -363,7 +404,7 @@ async function runSqliteChangesQuery(databasePath: string, statement: string) {
 async function runSqliteCommand(
   databasePath: string,
   query: string,
-  json = false,
+  mode: 'plain' | 'json' | 'quote' | 'quote-header' = 'plain',
   readonly = false
 ) {
   const sqlitePath = getSqlite3Path()
@@ -372,8 +413,13 @@ async function runSqliteCommand(
   if (readonly) {
     args.push('-readonly')
   }
-  if (json) {
+  if (mode === 'json') {
     args.push('-json')
+  } else if (mode === 'quote' || mode === 'quote-header') {
+    args.push('-quote')
+    if (mode === 'quote-header') {
+      args.push('-header')
+    }
   }
   args.push(databasePath, query)
 
@@ -439,22 +485,6 @@ function isRowsStatement(statement: string) {
 function getLeadingKeyword(statement: string) {
   const normalized = statement.trim()
   return normalized.match(/^[A-Za-z]+/)?.[0]?.toLowerCase() || ''
-}
-
-function createRowsPreview(rows: Array<Record<string, unknown>>) {
-  const columns = Array.from(
-    rows.reduce((set, row) => {
-      for (const key of Object.keys(row)) {
-        set.add(key)
-      }
-      return set
-    }, new Set<string>())
-  )
-
-  return createTablePreview(
-    columns.map((name) => ({ name })),
-    rows
-  )
 }
 
 function createExecutionResult(
