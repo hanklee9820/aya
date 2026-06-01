@@ -13,6 +13,7 @@ import * as updater from 'share/main/lib/updater'
 import { getUserDataPath, handleEvent } from 'share/main/lib/util'
 import { isDev } from 'share/common/util'
 import * as language from 'share/main/lib/language'
+import { getMacWindowMenuTemplate } from './menuTemplate'
 
 function getTemplate(): MenuItemConstructorOptions[] {
   const hideMenu = isMac
@@ -182,6 +183,7 @@ function getTemplate(): MenuItemConstructorOptions[] {
   const template = [tools, help]
   if (isMac) {
     template.unshift(aya, edit)
+    template.splice(template.length - 1, 0, getMacWindowMenuTemplate())
   } else {
     template.unshift(aya)
   }
