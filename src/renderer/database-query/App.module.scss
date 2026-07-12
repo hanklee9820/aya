@@ -34,6 +34,31 @@
   border-bottom: 1px solid var(--luna-color-border, #d9d9d9);
 }
 
+.resultHeader {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exportActions {
+  display: flex;
+  gap: 6px;
+}
+
+.exportButton {
+  padding: 3px 8px;
+  border: 1px solid var(--luna-color-border, #d9d9d9);
+  border-radius: 3px;
+  background: var(--luna-color-bg-container, #fff);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+
+  &:hover {
+    color: var(--luna-color-primary, #1a73e8);
+    border-color: var(--luna-color-primary, #1a73e8);
+  }
+}
+
 .sectionBody {
   flex: 1;
   min-height: 0;

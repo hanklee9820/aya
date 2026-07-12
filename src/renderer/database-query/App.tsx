@@ -16,6 +16,11 @@ import className from 'licia/className'
 import { t } from 'common/util'
 import { getExecutableSqlSegment } from 'common/databaseQueryShared'
 import {
+  createDatabaseResultExport,
+  DatabaseResultExportFormat,
+  getDatabaseResultExportFileName,
+} from './resultExport'
+import {
   IDatabaseLoadError,
   IDatabaseQueryContext,
   IDatabaseSqlStatementResult,
@@ -39,6 +44,7 @@ export default function App() {
   const [results, setResults] = useState<IDatabaseSqlStatementResult[]>([])
   const [isExecuting, setIsExecuting] = useState(false)
   const textAreaRef = useRef<HTMLTextAreaElement>(null)
+  const rowResult = getRowResult(results)
 
   useEffect(() => {
     preload.setTitle(
@@ -122,6 +128,38 @@ export default function App() {
     textAreaRef.current?.focus()
   }
 
+  async function exportResults(format: DatabaseResultExportFormat) {
+    if (!rowResult) {
+      return
+    }
+
+    try {
+      const { canceled, filePath } = await main.showSaveDialog({
+        title: t('databaseQueryExport'),
+        defaultPath: getDatabaseResultExportFileName(
+          context.databaseName,
+          format
+        ),
+        filters: [
+          {
+            name: format.toUpperCase(),
+            extensions: [format],
+          },
+        ],
+      })
+      if (canceled || !filePath) {
+        return
+      }
+
+      await node.writeFile(filePath, createDatabaseResultExport(format, rowResult))
+      notify(t('databaseQueryExported', { path: filePath }), {
+        icon: 'success',
+      })
+    } catch {
+      notify(t('databaseQueryExportFailed'), { icon: 'error' })
+    }
+  }
+
   return (
     <div className={Style.app}>
       <LunaToolbar className="panel-toolbar">
@@ -165,7 +203,27 @@ export default function App() {
           </LunaSplitPaneItem>
           <LunaSplitPaneItem minSize={220} weight={62}>
             <div className={Style.section}>
-              <div className={Style.sectionHeader}>{t('databaseQueryRows')}</div>
+              <div className={`${Style.sectionHeader} ${Style.resultHeader}`}>
+                <span>{t('databaseQueryRows')}</span>
+                {rowResult && (
+                  <div className={Style.exportActions}>
+                    <button
+                      type="button"
+                      className={Style.exportButton}
+                      onClick={() => exportResults('json')}
+                    >
+                      {t('databaseQueryExportJson')}
+                    </button>
+                    <button
+                      type="button"
+                      className={Style.exportButton}
+                      onClick={() => exportResults('csv')}
+                    >
+                      {t('databaseQueryExportCsv')}
+                    </button>
+                  </div>
+                )}
+              </div>
               <div className={Style.results}>
                 <ResultPanel results={results} />
               </div>
@@ -182,9 +240,7 @@ function ResultPanel({
 }: {
   results: IDatabaseSqlStatementResult[]
 }) {
-  const rowResult = [...results]
-    .reverse()
-    .find((result) => result.kind === 'rows')
+  const rowResult = getRowResult(results)
   const errorResult = [...results]
     .reverse()
     .find((result) => result.kind === 'error')
@@ -209,6 +265,12 @@ function ResultPanel({
   }
 
   return <div className={Style.empty}>{t('databaseQueryHint')}</div>
+}
+
+function getRowResult(results: IDatabaseSqlStatementResult[]) {
+  return [...results]
+    .reverse()
+    .find((result) => result.kind === 'rows')
 }
 
 function ResultTable({ result }: { result: IDatabaseSqlStatementResult }) {

@@ -2,11 +2,14 @@
 
 .content {
   height: 100%;
+  display: flex;
+  min-height: 0;
   overflow: hidden;
 }
 
 .webviews {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   border: none !important;
   img {
     height: 14px;
@@ -17,6 +20,12 @@
     flex-shrink: 0;
     vertical-align: top;
   }
+}
+
+.webviewsPane {
+  display: flex;
+  height: 100%;
+  min-height: 0;
 }
 
 .detail {

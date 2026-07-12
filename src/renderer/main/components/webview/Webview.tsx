@@ -8,6 +8,7 @@ import LunaToolbar, {
   LunaToolbarText,
 } from 'luna-toolbar/react'
 import LunaSplitPane, { LunaSplitPaneItem } from 'luna-split-pane/react'
+import className from 'licia/className'
 import { useEffect, useRef, useState } from 'react'
 import { t } from 'common/util'
 import toEl from 'licia/toEl'
@@ -32,8 +33,9 @@ export default observer(function Webview() {
     pid: 0,
   })
   const dataGridRef = useRef<DataGrid>(null)
+  const webviewsPaneRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState('')
-  const [weights, setWeights] = useState([75, 25])
+  const [weights, setWeights] = useState([50, 50])
   const [detailWeights, setDetailWeights] = useState([56, 44])
   const [isBasicInfoCollapsed, setIsBasicInfoCollapsed] = useState(true)
   const [expandedParams, setExpandedParams] = useState<string[]>([])
@@ -104,6 +106,35 @@ export default observer(function Webview() {
     setExpandedParams([])
   }, [selected?.url])
 
+  useEffect(() => {
+    if (store.panel !== 'webview') {
+      return
+    }
+
+    // LunaSplitPane sizes its items after children mount. Fit on the next
+    // paint so the grid does not retain the one-row height from that mount.
+    const frame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => dataGridRef.current?.fit())
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [store.panel])
+
+  useEffect(() => {
+    const pane = webviewsPaneRef.current
+    if (!pane) {
+      return
+    }
+
+    // The split pane sets its item height asynchronously. Watching the real
+    // pane size keeps the DataGrid in sync both on first display and while
+    // the user drags the horizontal divider.
+    const observer = new ResizeObserver(() => dataGridRef.current?.fit())
+    observer.observe(pane)
+
+    return () => observer.disconnect()
+  }, [])
+
   useWindowResize(() => dataGridRef.current?.fit())
 
   function copyUrl() {
@@ -166,7 +197,7 @@ export default observer(function Webview() {
           onClick={() => main.openExternal(selected!.url)}
         />
       </LunaToolbar>
-      <div className={Style.content}>
+      <div className={className('panel-body', Style.content)}>
         <LunaSplitPane
           direction="vertical"
           onResize={(newWeights) => {
@@ -175,20 +206,22 @@ export default observer(function Webview() {
           }}
         >
           <LunaSplitPaneItem minSize={180} weight={weights[0]}>
-            <LunaDataGrid
-              onSelect={async (node) => setSelected(node.data as any)}
-              onDeselect={() => setSelected(null)}
-              className={Style.webviews}
-              filter={filter}
-              columns={columns}
-              data={webviews}
-              selectable={true}
-              uniqueId="id"
-              onCreate={(dataGrid) => {
-                dataGridRef.current = dataGrid
-                dataGrid.fit()
-              }}
-            />
+            <div ref={webviewsPaneRef} className={Style.webviewsPane}>
+              <LunaDataGrid
+                onSelect={async (node) => setSelected(node.data as any)}
+                onDeselect={() => setSelected(null)}
+                className={Style.webviews}
+                filter={filter}
+                columns={columns}
+                data={webviews}
+                selectable={true}
+                uniqueId="id"
+                onCreate={(dataGrid) => {
+                  dataGridRef.current = dataGrid
+                  window.requestAnimationFrame(() => dataGrid.fit())
+                }}
+              />
+            </div>
           </LunaSplitPaneItem>
           <LunaSplitPaneItem minSize={96} weight={weights[1]}>
             <div className={Style.detail}>

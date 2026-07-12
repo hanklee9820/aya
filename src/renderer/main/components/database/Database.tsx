@@ -50,6 +50,7 @@ export default observer(function Database() {
   const [isTableLoading, setIsTableLoading] = useState(false)
   const [isPreviewLoading, setIsPreviewLoading] = useState(false)
   const [refreshToken, setRefreshToken] = useState(0)
+  const [databaseWeights, setDatabaseWeights] = useState([50, 50])
   const [selectedDatabasePath, setSelectedDatabasePath] = useState('')
   const [selectedTableName, setSelectedTableName] = useState('')
   const [tableError, setTableError] = useState<IDatabaseLoadError | null>(null)
@@ -57,6 +58,7 @@ export default observer(function Database() {
     null
   )
   const databaseGridRef = useRef<DataGrid>(null)
+  const databasePaneRef = useRef<HTMLDivElement>(null)
   const tableGridRef = useRef<DataGrid>(null)
   const previewGridRef = useRef<DataGrid>(null)
   const selectedDatabasePathRef = useRef('')
@@ -80,6 +82,20 @@ export default observer(function Database() {
     tableGridRef.current?.fit()
     previewGridRef.current?.fit()
   }, [files.length, tables.length, preview.columns.length, preview.rows.length])
+
+  useEffect(() => {
+    const pane = databasePaneRef.current
+    if (!pane) {
+      return
+    }
+
+    // LunaSplitPane assigns the real item height after children mount. Keep
+    // the list grid fitted to that height so its columns fill the top half.
+    const observer = new ResizeObserver(() => databaseGridRef.current?.fit())
+    observer.observe(pane)
+
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     if (store.panel !== 'database') {
@@ -383,33 +399,44 @@ export default observer(function Database() {
         <LunaToolbarText text={t('totalDatabase', { total: files.length })} />
       </LunaToolbar>
       <div className={className('panel-body', Style.body)}>
-        <LunaSplitPane className={Style.split} direction="vertical">
-          <LunaSplitPaneItem minSize={170} weight={42}>
+        <LunaSplitPane
+          className={Style.split}
+          direction="vertical"
+          onResize={(weights) => {
+            setDatabaseWeights(weights)
+            databaseGridRef.current?.fit()
+            tableGridRef.current?.fit()
+            previewGridRef.current?.fit()
+          }}
+        >
+          <LunaSplitPaneItem minSize={170} weight={databaseWeights[0]}>
             <div className={Style.section}>
               <div className={Style.sectionHeader}>
                 <span>{t('database')}</span>
               </div>
               <div className={Style.sectionBody}>
-                <LunaDataGrid
-                  className={Style.databases}
-                  filter={filter}
-                  data={files}
-                  columns={databaseColumns}
-                  selectable={true}
-                  uniqueId="path"
-                  onSelect={(node) => {
-                    setSelectedDatabasePath(String(node.data.path || ''))
-                  }}
-                  onDeselect={() => resetDetails()}
-                  onCreate={(dataGrid) => {
-                    databaseGridRef.current = dataGrid
-                    dataGrid.fit()
-                  }}
-                />
+                <div ref={databasePaneRef} className={Style.databasePane}>
+                  <LunaDataGrid
+                    className={Style.databases}
+                    filter={filter}
+                    data={files}
+                    columns={databaseColumns}
+                    selectable={true}
+                    uniqueId="path"
+                    onSelect={(node) => {
+                      setSelectedDatabasePath(String(node.data.path || ''))
+                    }}
+                    onDeselect={() => resetDetails()}
+                    onCreate={(dataGrid) => {
+                      databaseGridRef.current = dataGrid
+                      dataGrid.fit()
+                    }}
+                  />
+                </div>
               </div>
             </div>
           </LunaSplitPaneItem>
-          <LunaSplitPaneItem minSize={180} weight={58}>
+          <LunaSplitPaneItem minSize={180} weight={databaseWeights[1]}>
             <LunaSplitPane className={Style.split}>
               <LunaSplitPaneItem minSize={180} weight={28}>
                 <div className={Style.section}>
